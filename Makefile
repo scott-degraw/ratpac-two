@@ -5,7 +5,7 @@ install_directory := $(PWD)/install
 BUILDTYPE ?= RelWithDebInfo # default build type
 
 all:
-	ln -sf $(PWD)/cformat.sh $(shell git rev-parse --git-common-dir)/hooks/pre-commit
+	@if gitdir=$$(git rev-parse --git-common-dir 2>/dev/null); then ln -sf $(PWD)/cformat.sh $$gitdir/hooks/pre-commit; fi
 	cmake . -B$(build_directory) -DCMAKE_BUILD_TYPE=$(BUILDTYPE) -DCMAKE_INSTALL_PREFIX=$(install_directory)
 	cmake --build $(build_directory) -- $(MAKEFLAGS)
 	cmake --install $(build_directory) | grep -v "Up-to-date"
