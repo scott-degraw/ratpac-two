@@ -1,0 +1,40 @@
+name: Test checkout credential leak
+
+on:
+  push:
+    branches: [token-revoke-test]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        persist: [true, false]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-tags: true
+          fetch-depth: 0
+          persist-credentials: ${{ matrix.persist }}
+
+      - name: Build image from repo context
+        run: |
+          printf 'FROM busybox\nCOPY . /src\n' > "$RUNNER_TEMP/Dockerfile"
+          docker build -q -f "$RUNNER_TEMP/Dockerfile" -t leaktest .
+
+      - name: Check image for git credentials
+        run: |
+          if docker run --rm leaktest grep -q extraheader /src/.git/config; then
+            echo "LEAK: credential present in image"; leaked=true
+          else
+            echo "CLEAN: no credential in image"; leaked=false
+          fi
+          [ "$leaked" = "${{ matrix.persist }}" ]
+
+      - name: Version still resolves
+        run: git describe --tags --always
